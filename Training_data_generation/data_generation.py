@@ -672,9 +672,7 @@ def check_collision_gmsh_new(fnc_new_origin, theta, phi, fnc_new_length, fnc_new
                             return True
 
                 elif fnc_fiber_shape in ['cylinder', 'ellcyl'] and v[5] in ['cylinder', 'ellcyl'] and is_parallel:
-                    print('hello1')
-                    print(theta, v[3])
-                    print(phi, v[4])
+
                     a_new = a if fnc_fiber_shape == 'ellcyl' else fnc_new_diameter * 1.001 / 2
                     b_new = b if fnc_fiber_shape == 'ellcyl' else a_new
                     L_new = fnc_new_length
@@ -2164,7 +2162,7 @@ def convert_to_feap(in_file, out_file, material_identifiers):
     change=False
     for l in lines:
         for m in material_identifiers:
-            if '*ELSET,ELSET=' + m[0] in l:
+            if l.strip() == '*ELSET,ELSET=' + m[0] or l.strip().startswith('*ELSET,ELSET=' + m[0] + '_'):
                 reading = m[1]
                 change=True
         if change:
@@ -2207,11 +2205,15 @@ def convert_to_feap(in_file, out_file, material_identifiers):
                     continue
                 else:
                     x = line.split(',')
-                    for m in material_identifiers:
-                        if int(x[0]) in elements[m[1]]:
-                            mat = m[1]
+                    for phase, material_id in material_identifiers:
+                        if int(x[0]) in elements[material_id]:
                             break
-                    outfile.write(x[0] + ' 0' + mat + x[1]+ x[2]+ x[3]+ x[4])
+                    else:
+                        raise ValueError(f"Element {x[0]} has no validation material")
+                    if len(x) not in (5, 9):
+                        raise ValueError(f"Element {x[0]} must be a TET4 or HEX8")
+                    outfile.write(' '.join([x[0], '0', material_id, *(node.strip() for node in x[1:])]) + '\n')
+
 
 
 def write_feap_input(mesh_file,new_folder,imn_validation_folder,rve_size,strain,steps,test_mesh_size,IMN_material,stage,r,g_id, IMN):
@@ -2308,7 +2310,7 @@ def write_feap_input(mesh_file,new_folder,imn_validation_folder,rve_size,strain,
 
 
 
-                infile.write(f'PARA\ntt=100\ndt={int(100 / steps)}\nns=tt/dt\n\n')
+                infile.write(f'PARA\ntt=100\ndt=tt/{steps}\nns={steps}\n\n')
 
                 # Cyclic
                 infile.write('BATCH\n  prop,,1\nEND\n2 1\n')
@@ -2330,57 +2332,182 @@ def write_feap_input(mesh_file,new_folder,imn_validation_folder,rve_size,strain,
 
 
 
+
+
+import numpy as np
+from scipy.stats import qmc
+
+
+def sample_orthotropic_stiffness(
+    n, diagonal_ranges, coupling_ranges, *, log=False,
+    min_eigenvalue=0.2, seed=None, max_attempts=1000,
+):
+    """Return n stiffness matrices in order [11, 22, 33, 12, 13, 23].
+
+    diagonal_ranges: six (low, high) pairs for
+        C11, C22, C33, G12, G13, G23.
+    coupling_ranges: three (low, high) pairs for r12, r13, r23.
+    Uses engineering shear strain.
+    """
+    bounds = np.asarray(diagonal_ranges, dtype=float)
+    couplings = np.asarray(coupling_ranges, dtype=float)
+    if n < 1 or max_attempts < 1 or not 0 < min_eigenvalue <= 1:
+        raise ValueError("Invalid sample count, attempt count, or eigenvalue margin")
+    if (bounds.shape != (6, 2) or not np.isfinite(bounds).all()
+            or np.any(bounds <= 0) or np.any(bounds[:, 0] > bounds[:, 1])):
+        raise ValueError("Specify six ordered, positive diagonal ranges")
+    if (couplings.shape != (3, 2) or not np.isfinite(couplings).all()
+            or np.any(np.abs(couplings) >= 1)
+            or np.any(couplings[:, 0] > couplings[:, 1])):
+        raise ValueError("Specify three ordered coupling ranges inside (-1, 1)")
+
+    rng = np.random.default_rng(seed)
+    u = qmc.LatinHypercube(d=6, seed=rng).random(n)
+    limits = np.log(bounds) if log else bounds
+    diagonal = limits[:, 0] + u * (limits[:, 1] - limits[:, 0])
+    if log:
+        diagonal = np.exp(diagonal)
+
+    C = np.zeros((n, 6, 6))
+    C[:, np.arange(6), np.arange(6)] = diagonal
+    scales = np.sqrt(diagonal[:, :3])
+
+    for k in range(n):
+        for _ in range(max_attempts):
+            r12, r13, r23 = rng.uniform(couplings[:, 0], couplings[:, 1])
+            R = np.array([[1.0, r12, r13],
+                          [r12, 1.0, r23],
+                          [r13, r23, 1.0]])
+            # if np.linalg.eigvalsh(R)[0] >= min_eigenvalue:
+            #     C[k, :3, :3] = scales[k, :, None] * R * scales[k, None, :]
+            #     break
+            if np.linalg.eigvalsh(R)[0] < min_eigenvalue:
+                continue
+
+            C_normal = scales[k, :, None] * R * scales[k, None, :]
+            S_normal = np.linalg.inv(C_normal)
+
+            # Same directional ratios as in your original sampler.
+            poisson = np.array([
+                -S_normal[0, 1] / S_normal[0, 0],  # nu12
+                -S_normal[1, 2] / S_normal[1, 1],  # nu23
+                -S_normal[2, 0] / S_normal[2, 2],  # nu31
+            ])
+            if np.any((poisson < 0.01) | (poisson > 0.499)):
+                continue
+
+            C[k, :3, :3] = C_normal
+            break
+
+        else:
+            raise ValueError("Coupling ranges are too restrictive for the eigenvalue margin")
+    return C
+
+
 # ---------------------------------------- Functions called by MAIN -------------------------------- #
 def create_material_dict(rve_info, total_samples, training_dataset_folder,stage, mesh_per_config):
 
 
     training_dataset_folder.mkdir(exist_ok=True)
     # Create material data set
-    ranges = {
-        "E11": RangeSpec(1000, 150000, "loguniform"),
-        "E22": RangeSpec(1000, 150000, "loguniform"),
-        "E33": RangeSpec(1000, 150000, "loguniform"),
+    # ranges = {
+    #     "E11": RangeSpec(1000, 150000, "loguniform"),
+    #     "E22": RangeSpec(1000, 150000, "loguniform"),
+    #     "E33": RangeSpec(1000, 150000, "loguniform"),
+    #
+    #     "nu12": RangeSpec(0.01, 0.499),
+    #     "nu23": RangeSpec(0.01, 0.499),
+    #     "nu31": RangeSpec(0.01, 0.499),
+    #
+    #     "G12": RangeSpec(500, 125000, "loguniform"),
+    #     "G23": RangeSpec(500, 125000, "loguniform"),
+    #     "G31": RangeSpec(500, 125000, "loguniform"),  #ranges changed according to the latest update
+    # }
+    # material_dictionary = {}
+    # material_samples = sample_many_orthotropic_materials(ranges, n_samples=total_samples * 13, seed=42)
+    #
+    # UD_stiffness_multiplier = 1
+    # Matrix_E1 = []
+    # UD_E1 = []
+    #
+    # Matrix_E2 = []
+    # UD_E2 = []
+    #
+    # for i in range(0,len(material_samples),13):
+    #     key=str(int(i / 13))
+    #     material_dictionary[key] = {}
+    #     material_dictionary[key]['MATRIX'] = material_samples[i][1]
+    #     # Matrix_E1.append(extract_engineering_constants(material_samples[i][1])[0])
+    #     # Matrix_E2.append(extract_engineering_constants(material_samples[i][1])[1])
+    #
+    #     Matrix_E1.append(material_samples[i][1][0,0])
+    #     Matrix_E2.append(material_samples[i][1][0,0])
+    #
+    #     material_dictionary[key]['UD1'] = material_samples[i+1][1]*UD_stiffness_multiplier
+    #     # UD_E1.append(extract_engineering_constants(material_samples[i+1][1]*UD_stiffness_multiplier)[0])
+    #     # UD_E2.append(extract_engineering_constants(material_samples[i+1][1]*UD_stiffness_multiplier)[1])
+    #     UD_E1.append(material_samples[i+1][1][0, 0])
+    #     UD_E2.append(material_samples[i+1][1][0, 0])
+    #
+    #
+    #     material_dictionary[key]['UD2'] = material_samples[i+2][1]
+    #     material_dictionary[key]['UD3'] = material_samples[i + 3][1]
+    #     material_dictionary[key]['PR1'] = material_samples[i+4][1]
+    #     material_dictionary[key]['PR2'] = material_samples[i+5][1]
+    #     material_dictionary[key]['PR3'] = material_samples[i + 6][1]
+    #     material_dictionary[key]['SFR1'] = material_samples[i+7][1]
+    #     material_dictionary[key]['SFR2'] = material_samples[i+8][1]
+    #     material_dictionary[key]['SFR3'] = material_samples[i + 9][1]
+    #     material_dictionary[key]['CE1']  = material_samples[i + 10][1]
+    #     material_dictionary[key]['CE2']  = material_samples[i + 11][1]
+    #     material_dictionary[key]['CE3']  = material_samples[i + 12][1]
 
-        "nu12": RangeSpec(0.01, 0.499),
-        "nu23": RangeSpec(0.01, 0.499),
-        "nu31": RangeSpec(0.01, 0.499),
 
-        "G12": RangeSpec(500, 125000, "loguniform"),
-        "G23": RangeSpec(500, 125000, "loguniform"),
-        "G31": RangeSpec(500, 125000, "loguniform"),  #ranges changed according to the latest update
+
+    phase_names = (
+        "MATRIX",
+        "UD1", "UD2", "UD3",
+        "PR1", "PR2", "PR3",
+        "SFR1", "SFR2", "SFR3",
+        "CE1", "CE2", "CE3",
+    )
+
+    # Abaqus order: C11, C22, C33, G12, G13, G23.
+    # These are target STIFFNESS ranges. Adjust them for your materials.
+    diagonal_ranges = [
+        (1_000, 150_000),  # C11
+        (1_000, 150_000),  # C22
+        (1_000, 150_000),  # C33
+        (500, 125_000),    # G12
+        (500, 125_000),    # G13 (= G31)
+        (500, 125_000),    # G23
+    ]
+
+    # Example bounds for normalized stiffness couplings r12, r13, r23.
+    coupling_ranges = [(0.01, 0.45)] * 3
+
+    # Stratify each phase separately so MATRIX and UD1 both cover their ranges.
+    phase_samples = {
+        phase: sample_orthotropic_stiffness(
+            n=total_samples,
+            diagonal_ranges=diagonal_ranges,
+            coupling_ranges=coupling_ranges,
+            log=False,
+            min_eigenvalue=0.2,
+            seed=42 + phase_index,
+        )
+        for phase_index, phase in enumerate(phase_names)
     }
-    material_dictionary = {}
-    material_samples = sample_many_orthotropic_materials(ranges, n_samples=total_samples * 13, seed=42)
 
-    UD_stiffness_multiplier = 1
-    Matrix_E1 = []
-    UD_E1 = []
+    material_dictionary = {
+        str(i): {phase: phase_samples[phase][i] for phase in phase_names}
+        for i in range(total_samples)
+    }
 
-    Matrix_E2 = []
-    UD_E2 = []
+    # Feed the existing scatterplot with stiffness entries directly.
+    Matrix_E1 = phase_samples["MATRIX"][:, 0, 0]
+    UD_E1 = phase_samples["UD1"][:, 0, 0]
 
-    for i in range(0,len(material_samples),13):
-        key=str(int(i / 13))
-        material_dictionary[key] = {}
-        material_dictionary[key]['MATRIX'] = material_samples[i][1]
-        Matrix_E1.append(extract_engineering_constants(material_samples[i][1])[0])
-        Matrix_E2.append(extract_engineering_constants(material_samples[i][1])[1])
-
-        material_dictionary[key]['UD1'] = material_samples[i+1][1]*UD_stiffness_multiplier
-        UD_E1.append(extract_engineering_constants(material_samples[i+1][1]*UD_stiffness_multiplier)[0])
-        UD_E2.append(extract_engineering_constants(material_samples[i+1][1]*UD_stiffness_multiplier)[1])
-
-        material_dictionary[key]['UD2'] = material_samples[i+2][1]
-        material_dictionary[key]['UD3'] = material_samples[i + 3][1]
-        material_dictionary[key]['PR1'] = material_samples[i+4][1]
-        material_dictionary[key]['PR2'] = material_samples[i+5][1]
-        material_dictionary[key]['PR3'] = material_samples[i + 6][1]
-        material_dictionary[key]['SFR1'] = material_samples[i+7][1]
-        material_dictionary[key]['SFR2'] = material_samples[i+8][1]
-        material_dictionary[key]['SFR3'] = material_samples[i + 9][1]
-        material_dictionary[key]['CE1']  = material_samples[i + 10][1]
-        material_dictionary[key]['CE2']  = material_samples[i + 11][1]
-        material_dictionary[key]['CE3']  = material_samples[i + 12][1]
 
     # Plotting material distributions
     import matplotlib.pyplot as plt
@@ -2399,24 +2526,25 @@ def create_material_dict(rve_info, total_samples, training_dataset_folder,stage,
     ax.scatter(Matrix_E1, UD_E1, s=25, color="#4C72B0",
                edgecolors="black", linewidths=0.4)
 
-    ax.set_xlabel(r"$\text{Matrix}\, E_x$")
-    ax.set_ylabel(r"$\text{Fiber}\, E_x$")
+    ax.set_xlabel(r"Matrix $C_{11}$")
+    ax.set_ylabel(r"UD1 $C_{11}$")
     ax.tick_params(which="both", top=True, right=True)
     ax.grid(True, linewidth=0.4, alpha=0.25)
     ax.set_axisbelow(True)
 
     fig.savefig("scatter.svg")  # Vector format
-    # #fig.savefig("scatter.png", dpi=600, bbox_inches="tight")
+    #fig.savefig("scatter.png", dpi=600, bbox_inches="tight")
     # plt.show()
 
     # # import matplotlib.pyplot as plt
     # #
     # # plt.scatter(Matrix_E1, UD_E1, label='E1')
     # # plt.show()
-    # exit()
+
 
     new_name = training_dataset_folder / f'material_dictionary.npz'
     np.savez(new_name, **material_dictionary, allow_pickle=True)
+
 
 
 # Use analytical equations to detect collisions/overlaps
@@ -3529,7 +3657,7 @@ def create_FEAP_validation_files(rve_info, strain, mesh_folder, new_folder,imn_v
 
     file_name_for_mesh = mesh_folder / f'gmsh_stage_{stage}_rve_{r}_mesh_{g_id}.inp'  # From gmsh in abaqus format
     file_name_for_FEAP_mesh = mesh_folder / f'val_IMN_stage_{stage}_rve_{r}_mesh_{g_id}'  # From abaqus to FEAP format
-    material_identifiers = [[y[:-3], y[-3:]] for y in list(IMN_material.keys())]
+    material_identifiers = [name.rsplit(maxsplit=1) for name in IMN_material]
     convert_to_feap(file_name_for_mesh, file_name_for_FEAP_mesh,material_identifiers)
 
     write_feap_input(file_name_for_FEAP_mesh,new_folder,imn_validation_folder,rve_info['MATRIX']['size'],strain,steps,test_mesh_size,IMN_material,stage, r,g_id, IMN)

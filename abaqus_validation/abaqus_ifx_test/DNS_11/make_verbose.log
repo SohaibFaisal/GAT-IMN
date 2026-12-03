@@ -1,0 +1,53 @@
+Abaqus Warning: Unknown keyword (drop_flags) in environment file.
+Abaqus Warning: Unknown keyword (updated_flags) in environment file.
+Abaqus Warning: Unknown keyword (flag) in environment file.
+Abaqus Warning: Please check spelling of the environment variable names.
+                Unknown keyword "keywordname" can be removed using "del keywordname"
+                at the end of environment file.
+                    Input file: umat_network.f90
+          Input file base name: umat_network
+          Input file extension: f90
+  Input file without extension: umat_network
+     Is the file a source file: ON
+        Is the file a C++ file: OFF
+Abaqus JOB umat_network.f90
+Found subroutine: phase_update
+Found subroutine: hardening
+Found subroutine: solve_dense
+Found subroutine: assemble
+Found subroutine: network_update
+Found subroutine: umat
+Intel(R) Fortran Compiler for applications running on Intel(R) 64, Version 2025.2.0 Build 20250605
+Copyright (C) 1985-2025 Intel Corporation. All rights reserved.
+
+                      Platform: win86_64
+          Target Analysis Type: STANDARD
+             Source extensions: f for f90 F90 c C c\+\+ cpp
+              Object extension: obj
+           Shared library name: standardU.dll
+  User subroutine archive file: standardU_static.lib
+   Utility shared library file: standardB
+               Threads Library: ABQSMAAbuBasicUtils
+                   DMP Library: ABQMPI_api
+                 MPI Libraries: 
+              MPI Search Paths: 
+             MPI Include Paths: 
+Found subroutine: phase_update
+Found subroutine: hardening
+Found subroutine: solve_dense
+Found subroutine: assemble
+Found subroutine: network_update
+Found subroutine: umat
+Opening source file umat_network.f90 to look for includes
+Begin Compiling Abaqus/Standard User Subroutines
+12/1/2026 1:33:15 PM
+Compiling umat_network.f90
+Current directory: C:\Users\msf\AppData\Local\Temp\7\msf_abaqus_make_ooj7ora7
+File to compile: C:\Users\msf\AppData\Local\Temp\7\msf_abaqus_make_ooj7ora7\umat_network.f90
+>>> ifx /c /fpp /extend-source /DABQ_WIN86_64 /DABQ_FORTRAN /iface:cref /recursive /Qauto /align:array64byte /Qpc64 /Qprec-div /Qfma- /fp:precise /Qfp-speculation:safe /Qprotect-parens /reentrancy:threaded /QxSSE3 /QaxAVX /include:D:\GAT_IMN\2d_v2\2d_v2\abaqus_validation\abaqus_ifx_test\DNS_11 /include:C:\SIMULIA\EstProducts\2024 -DDPX /I"." umat_network.f90
+End Compiling Abaqus/Standard User Subroutines
+Begin Linking Abaqus/Standard User Subroutines
+Abaqus Error: The Abaqus user subroutine library could not be found.
+This may indicate a problem with the Abaqus installation.
+Please contact your system Administrator for further assistance.
+The Abaqus Make execution procedure exited with errors

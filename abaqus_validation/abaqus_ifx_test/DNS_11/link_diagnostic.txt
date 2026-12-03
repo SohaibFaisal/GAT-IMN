@@ -1,0 +1,8 @@
+Abaqus Warning: Unknown keyword (drop_flags) in environment file.
+Abaqus Warning: Unknown keyword (updated_flags) in environment file.
+Abaqus Warning: Unknown keyword (flag) in environment file.
+Abaqus Warning: Please check spelling of the environment variable names.
+                Unknown keyword "keywordname" can be removed using "del keywordname"
+                at the end of environment file.
+Abaqus Error: The following file(s) could not be located: umat_network_ifx.obj.for, umat_network_ifx.obj.f, umat_network_ifx.obj.f90, umat_network_ifx.obj.C, umat_network_ifx.obj.c, umat_network_ifx.obj.cc, umat_network_ifx.obj.CPP, umat_network_ifx.obj.cpp, umat_network_ifx.obj.CXX, umat_network_ifx.obj.cxx
+The Abaqus Make execution procedure exited with errors

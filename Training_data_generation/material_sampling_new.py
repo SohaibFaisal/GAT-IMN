@@ -95,6 +95,60 @@ def is_spd(A: np.ndarray, tol: float = 1e-12) -> bool:
     eigvals = np.linalg.eigvalsh(A)
     return np.min(eigvals) > tol
 
+# ----------------------------------------------------------------------
+# Sample matrices directly
+# ----------------------------------------------------------------------
+import numpy as np
+from scipy.stats import qmc
+
+
+# def sample_orthotropic_stiffness(
+#     n, diagonal_ranges, coupling_ranges, *, log=False,
+#     min_eigenvalue=0.2, seed=None, max_attempts=1000,
+# ):
+#     """Return n stiffness matrices in order [11, 22, 33, 12, 13, 23].
+#
+#     diagonal_ranges: six (low, high) pairs for
+#         C11, C22, C33, G12, G13, G23.
+#     coupling_ranges: three (low, high) pairs for r12, r13, r23.
+#     Uses engineering shear strain.
+#     """
+#     bounds = np.asarray(diagonal_ranges, dtype=float)
+#     couplings = np.asarray(coupling_ranges, dtype=float)
+#     if n < 1 or max_attempts < 1 or not 0 < min_eigenvalue <= 1:
+#         raise ValueError("Invalid sample count, attempt count, or eigenvalue margin")
+#     if (bounds.shape != (6, 2) or not np.isfinite(bounds).all()
+#             or np.any(bounds <= 0) or np.any(bounds[:, 0] > bounds[:, 1])):
+#         raise ValueError("Specify six ordered, positive diagonal ranges")
+#     if (couplings.shape != (3, 2) or not np.isfinite(couplings).all()
+#             or np.any(np.abs(couplings) >= 1)
+#             or np.any(couplings[:, 0] > couplings[:, 1])):
+#         raise ValueError("Specify three ordered coupling ranges inside (-1, 1)")
+#
+#     rng = np.random.default_rng(seed)
+#     u = qmc.LatinHypercube(d=6, seed=rng).random(n)
+#     limits = np.log(bounds) if log else bounds
+#     diagonal = limits[:, 0] + u * (limits[:, 1] - limits[:, 0])
+#     if log:
+#         diagonal = np.exp(diagonal)
+#
+#     C = np.zeros((n, 6, 6))
+#     C[:, np.arange(6), np.arange(6)] = diagonal
+#     scales = np.sqrt(diagonal[:, :3])
+#
+#     for k in range(n):
+#         for _ in range(max_attempts):
+#             r12, r13, r23 = rng.uniform(couplings[:, 0], couplings[:, 1])
+#             R = np.array([[1.0, r12, r13],
+#                           [r12, 1.0, r23],
+#                           [r13, r23, 1.0]])
+#             if np.linalg.eigvalsh(R)[0] >= min_eigenvalue:
+#                 C[k, :3, :3] = scales[k, :, None] * R * scales[k, None, :]
+#                 break
+#         else:
+#             raise ValueError("Coupling ranges are too restrictive for the eigenvalue margin")
+#     return C
+
 
 # ----------------------------------------------------------------------
 # Main sampling API (this is what you call)
@@ -244,6 +298,8 @@ samples = sample_many_orthotropic_materials(ranges, n_samples=4, seed=42)
 # for consts, C in interface_samples:
 #     print(consts)
 #     print(C)
+
+
 
 
 

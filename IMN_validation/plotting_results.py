@@ -154,9 +154,9 @@ def plot_mixed_summary(outpath, stress_imn_lc, strain_imn_lc, stress_dns_lc, str
 
 
 
-def plot_mixed_single_figs(out_dir, stress_imn_lc, strain_imn_lc, stress_dns_lc, strain_dns_lc):
+def plot_mixed_single_figs(out_dir, stress_imn_lc, strain_imn_lc, stress_dns_lc, strain_dns_lc, model_label="GAT IMN"):
     """
-    Save 6 separate figures:
+    Save one figure for each available load case:
       fig1 -> eps_11 from LC1
       fig2 -> eps_22 from LC2
       fig3 -> eps_33 from LC3
@@ -164,29 +164,17 @@ def plot_mixed_single_figs(out_dir, stress_imn_lc, strain_imn_lc, stress_dns_lc,
       fig5 -> eps_23 from LC5
       fig6 -> eps_31 from LC6
     """
-    selected = [(0, 1), (1, 4)]  # (comp_idx, loadcase)
-    for k, (title, comp_idx) in enumerate(COMPONENTS):
-        lc = k + 1  # LC1..LC6
-
+    for lc in sorted(stress_dns_lc):
+        comp_idx = lc - 1
         fig, ax = plt.subplots(figsize=(6.0, 4.5), constrained_layout=True)
-        # fig.suptitle(f"{title} from Load Case {lc}", fontweight="semibold")
 
-
-
-        _plot_component(ax, strain_imn_lc[lc], stress_imn_lc[lc], comp_idx, "GAT IMN", METHOD_STYLE["IMN"])
+        _plot_component(ax, strain_imn_lc[lc], stress_imn_lc[lc], comp_idx, model_label, METHOD_STYLE["IMN"])
         _plot_component(ax, strain_dns_lc[lc], stress_dns_lc[lc], comp_idx, "DNS", METHOD_STYLE["DNS"])
 
-
-
-        if lc == 1:
-            ax.set_xlabel("Strain, $\\varepsilon_{xx}$ [%]")
-            ax.set_ylabel("Stress, $\\sigma_{xx}$ [MPa]")
-        elif lc == 4:
-            ax.set_xlabel("Strain, $\\varepsilon_{xy}$ [%]")
-            ax.set_ylabel("Stress, $\\sigma_{xy}$ [MPa]")
-        else:
-            ax.set_xlabel("Strain, $\\varepsilon$ [%]")
-            ax.set_ylabel("Stress, $\\sigma$ [MPa]")
+        ij = ("xx", "yy", "zz", "xy", "yz", "zx")[comp_idx]
+        strain_symbol = r"\varepsilon" if lc <= 3 else r"\gamma"
+        ax.set_xlabel(rf"Strain, ${strain_symbol}_{{{ij}}}$ [%]")
+        ax.set_ylabel(rf"Stress, $\sigma_{{{ij}}}$ [MPa]")
 
         ax.grid(True, alpha=0.22)
         ax.ticklabel_format(axis="both", style="sci", scilimits=(-3, 3), useMathText=True)
@@ -275,130 +263,32 @@ def plot_mixed_error_summary(outpath, stress_imn_lc, strain_imn_lc, stress_dns_l
 # 3) Save figures
 # ---------------------------
 def plot(new_folder, stress_normal, strain_normal, stress_IMN, strain_IMN):
+    """Preserve the flat-array entry point used by existing scripts."""
+    dns_s, dns_e = split_by_loadcase(stress_normal, strain_normal)
+    model_s, model_e = split_by_loadcase(stress_IMN, strain_IMN)
+    plot_cases(new_folder, dns_s, dns_e, model_s, model_e)
 
-    print(len(stress_normal))
-    print(len(strain_normal))
-    out_dir = new_folder / 'plots'
-    # out_dir = Path(new_folder + '\\plots')
+
+def plot_cases(new_folder, dns_s, dns_e, model_s, model_e, model_label="GAT IMN"):
+    """Save existing NPZ outputs and mixed single-case plots."""
+    cases = dns_s.keys()
+    if not cases or not (cases == dns_e.keys() == model_s.keys() == model_e.keys()):
+        raise ValueError("Stress and strain load-case keys do not match")
+    out_dir = Path(new_folder) / "plots"
     out_dir.mkdir(exist_ok=True)
-    datasets = {
-        "stress_DNS": stress_normal,
-        "strain_DNS": strain_normal,
-        "stress_IMN": stress_IMN,
-        "strain_IMN": strain_IMN,
-    }
+    for lc in sorted(cases):
+        index = lc - 1
+        arrays = {
+            "stress_DNS": dns_s[lc],
+            "strain_DNS": dns_e[lc],
+            "stress_IMN": model_s[lc],
+            "strain_IMN": model_e[lc],
+        }
+        shapes = {np.asarray(values).shape for values in arrays.values()}
+        if len(shapes) != 1 or len(next(iter(shapes))) != 2 or next(iter(shapes))[1] != 6:
+            raise ValueError(f"Stress and strain array shape mismatch in load case {lc}")
+        # The comparison scripts use the historical IMN suffix for the surrogate.
+        for name, values in arrays.items():
+            np.savez_compressed(out_dir / f"LC{lc}_{name}.npz", data=np.asarray(values)[:, index])
 
-
-
-    # for lc in range(6):
-    #     for name, data in datasets.items():
-    #         np.savez_compressed(
-    #             out_dir / f"LC{lc + 1}_{name}.npz",
-    #             data=np.asarray(data[lc])
-    #         )
-
-
-
-
-
-    stress_dns_lc, strain_dns_lc = split_by_loadcase(
-            stress_normal, strain_normal, n_loadcases=6
-        )
-
-
-    stress_imn_lc, strain_imn_lc = split_by_loadcase(
-        stress_IMN, strain_IMN, n_loadcases=6
-    )
-
-    # Saving NPZ FILES ------------------------------------------------------------------ START
-    for lc in range(6):
-        x = [y[lc] for y in stress_dns_lc[int(lc+1)]]
-        np.savez_compressed(
-            out_dir / f"LC{lc + 1}_stress_DNS.npz",
-            data=np.asarray(x)
-        )
-
-    for lc in range(6):
-        x = [y[lc] for y in strain_dns_lc[int(lc+1)]]
-        np.savez_compressed(
-            out_dir / f"LC{lc + 1}_strain_DNS.npz",
-            data=np.asarray(x)
-        )
-
-    for lc in range(6):
-        x = [y[lc] for y in stress_imn_lc[int(lc+1)]]
-        np.savez_compressed(
-            out_dir / f"LC{lc + 1}_stress_IMN.npz",
-            data=np.asarray(x)
-        )
-
-    for lc in range(6):
-        x = [y[lc] for y in strain_imn_lc[int(lc+1)]]
-        np.savez_compressed(
-            out_dir / f"LC{lc + 1}_strain_IMN.npz",
-            data=np.asarray(x)
-        )
-
-    # Saving NPZ FILES ------------------------------------------------------------------ END
-
-    # Optional sanity checks (highly recommended once)
-    for lc in range(1,7):
-        if len(stress_dns_lc[lc]) != len(stress_imn_lc[lc]):
-            raise ValueError(f"Step count mismatch at LC{lc}: DNS={len(stress_dns_lc[lc])} vs IMN={len(stress_imn_lc[lc])}")
-        if len(strain_dns_lc[lc]) != len(strain_imn_lc[lc]):
-            raise ValueError(f"Step count mismatch at LC{lc}: DNS={len(strain_dns_lc[lc])} vs IMN={len(strain_imn_lc[lc])}")
-
-
-
-    for lc in range(1,7):
-        pass
-        # plot_loadcase_grid(
-        #     lc=lc,
-        #     outpath=out_dir / f"Load_case{lc}.svg",
-        #     stress_imn_lc=stress_imn_lc,
-        #     strain_imn_lc=strain_imn_lc,
-        #     stress_dns_lc=stress_dns_lc,
-        #     strain_dns_lc=strain_dns_lc
-        # )
-
-        # NEW: error figure per load case
-        # plot_loadcase_error_grid(
-        #     lc=lc,
-        #     outpath=out_dir / f"Load_case{lc}_error.svg",
-        #     stress_imn_lc=stress_imn_lc,
-        #     strain_imn_lc=strain_imn_lc,
-        #     stress_dns_lc=stress_dns_lc,
-        #     strain_dns_lc=strain_dns_lc
-        # )
-
-    # plot_mixed_summary(
-    #     outpath=out_dir / "Load_case7_mixed.svg",
-    #     stress_imn_lc=stress_imn_lc,
-    #     strain_imn_lc=strain_imn_lc,
-    #     stress_dns_lc=stress_dns_lc,
-    #     strain_dns_lc=strain_dns_lc
-    # )
-
-
-
-    plot_mixed_single_figs(
-        out_dir=out_dir,
-        stress_imn_lc=stress_imn_lc,
-        strain_imn_lc=strain_imn_lc,
-        stress_dns_lc=stress_dns_lc,
-        strain_dns_lc=strain_dns_lc
-    )
-
-
-    # NEW: mixed error plot
-    # plot_mixed_error_summary(
-    #     outpath=out_dir / "Load_case7_mixed_error.svg",
-    #     stress_imn_lc=stress_imn_lc,
-    #     strain_imn_lc=strain_imn_lc,
-    #     stress_dns_lc=stress_dns_lc,
-    #     strain_dns_lc=strain_dns_lc
-    # )
-
-
-
-
+    plot_mixed_single_figs(out_dir, model_s, model_e, dns_s, dns_e, model_label=model_label)

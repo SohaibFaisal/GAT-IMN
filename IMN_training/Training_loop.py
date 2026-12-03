@@ -728,7 +728,13 @@ def run_optimization(
             sample = training_data_set[str(idx.item())]
 
             with torch.amp.autocast(device_type=device.type, enabled=amp_enabled):
+                # out = loss_fn(model, sample)
+                # torch.cuda.reset_peak_memory_stats()
+                # print(f"Before forward: {torch.cuda.memory_allocated() / 2 ** 30:.2f} GiB", flush=True)
+
                 out = loss_fn(model, sample)
+
+                # print(f"Forward peak: {torch.cuda.max_memory_allocated() / 2 ** 30:.2f} GiB", flush=True)
 
                 if isinstance(out, tuple):
                     loss, weight_loss = out

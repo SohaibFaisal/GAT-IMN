@@ -1,6 +1,7 @@
 import shutil
 from IMN_training.GNN_IMN import *
 from IMN_validation.Test_IMN import *
+from IMN_validation.python_validation import create_validation_graphs
 from datetime import datetime as dt
 from Training_data_generation.data_generation import *
 
@@ -46,11 +47,11 @@ F_Training_data_generation = 'Training_data_generation'
 # FOLDER NUMBERS
 # -------------------------------------
 SIM_NAME = 'OLA'
-main_id = 5001
+main_id = 7006
 data_gen_folder_id = main_id  # Change here if needed
 # train_folder_id = main_id  # Change here if needed
-train_folder_id = 5001
-validation_folder_id = main_id  # Change here if needed
+train_folder_id = 7006
+validation_folder_id = 7006  # Change here if needed
 # -------------------------------------
 training_dataset_folder = Path(F_Training_data_generation + '/Training_data' + f"{int(data_gen_folder_id):04d}")  # Remove later
 imn_trained_data_folder = Path(F_IMN_training + '/msf' + f"{int(train_folder_id):04d}")
@@ -69,15 +70,17 @@ imn_validation_folder.mkdir(exist_ok=True)
 # -------------------------------------
 training_mode = 'GNN_IMN'  # GNN_IMN, IMN, GNN_DMN, DMN
 
-training_data_generation = True
+training_data_generation = False
 show_mesh = False
 
 imn_training = False
 cost_live_plot = True
 
-imn_validation = False
+imn_validation = True
 val_solve = True
 val_plot = True
+validation_load_cases = [1, 2,3, 4, 5,6]
+validation_plastic_law = "voce"  # Set to "voce" for Voce hardening. or "linear"
 
 imn_validation_2 = False  # For elastic constants error
 # -------------------------------------
@@ -88,12 +91,12 @@ imn_validation_2 = False  # For elastic constants error
 # -------------------------------------
 if training_data_generation:
     stage = 1
-    mesh_size = 0.35
+    mesh_size = 0.45
     fiber_collision_tolerance = mesh_size / 2
 
     smallest_volume_tolerance = mesh_size / 2
     strain = 0.01
-    materials_per_mesh = 10
+    materials_per_mesh = 15
     mesh_per_config = 10
     
     '''
@@ -155,6 +158,91 @@ if training_data_generation:
     
 
     rve_info_training_data = [
+
+
+        # Training 9004 (FINAL DATASET)
+        {'MATRIX': {'size': [0.2, 3.0, 3.0]},
+         'UD1': {'FVC': 0.1, 'dia': [0.3, 0, 0.3, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
+        {'MATRIX': {'size': [0.2, 3.0, 3.0]},
+         'UD1': {'FVC': 0.14, 'dia': [0.35, 0, 0.35, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
+        {'MATRIX': {'size': [0.2, 3.0, 3.0]},
+         'UD1': {'FVC': 0.18, 'dia': [0.4, 0, 0.4, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
+        {'MATRIX': {'size': [0.2, 3.0, 3.0]},
+         'UD1': {'FVC': 0.22, 'dia': [0.45, 0, 0.45, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
+        {'MATRIX': {'size': [0.2, 3.0, 3.0]},
+         'UD1': {'FVC': 0.26, 'dia': [0.42, 0, 0.42, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
+
+        {'MATRIX': {'size': [0.2, 3.0, 3.0]},
+         'UD1': {'FVC': 0.1, 'dia': [0.35, 0, 0.35, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
+         'UD2': {'FVC': 0.1, 'dia': [0.32, 0, 0.32, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
+        {'MATRIX': {'size': [0.2, 3.0, 3.0]},
+         'UD1': {'FVC': 0.05, 'dia': [0.25, 0, 0.25, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
+         'UD2': {'FVC': 0.15, 'dia': [0.4, 0, 0.4, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
+        {'MATRIX': {'size': [0.2, 3.0, 3.0]},
+         'UD1': {'FVC': 0.06, 'dia': [0.22, 0, 0.22, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
+         'UD2': {'FVC': 0.08, 'dia': [0.27, 0, 0.27, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
+        {'MATRIX': {'size': [0.2, 3.0, 3.0]},
+         'UD1': {'FVC': 0.14, 'dia': [0.38, 0, 0.38, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
+         'UD2': {'FVC': 0.1, 'dia': [0.37, 0, 0.37, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
+        {'MATRIX': {'size': [0.2, 3.0, 3.0]},
+         'UD1': {'FVC': 0.2, 'dia': [0.4, 0, 0.4, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
+         'UD2': {'FVC': 0.05, 'dia': [0.28, 0, 0.28, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
+
+        {'MATRIX': {'size': [2.0, 2.0, 2.0]},
+         'PR1': {'FVC': 0.04, 'dia': [0.55, 0, 0.55, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},  # 0.22
+        {'MATRIX': {'size': [2.0, 2.0, 2.0]},
+         'PR1': {'FVC': 0.08, 'dia': [0.6, 0, 0.6, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},  # 0.22
+        {'MATRIX': {'size': [2.0, 2.0, 2.0]},
+         'PR1': {'FVC': 0.12, 'dia': [0.7, 0, 0.7, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},  # 0.22
+        {'MATRIX': {'size': [2.0, 2.0, 2.0]},
+         'PR1': {'FVC': 0.16, 'dia': [0.68, 0, 0.68, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},  # 0.22
+        {'MATRIX': {'size': [2.0, 2.0, 2.0]},
+         'PR1': {'FVC': 0.2, 'dia': [0.65, 0, 0.65, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},  # 0.22
+
+        {'MATRIX': {'size': [2.0, 2.0, 2.0]},
+         'PR1': {'FVC': 0.04, 'dia': [0.6, 0, 0.6, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
+         'PR2': {'FVC': 0.04, 'dia': [0.55, 0, 0.55, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},  # 0.22
+        {'MATRIX': {'size': [2.0, 2.0, 2.0]},
+         'PR1': {'FVC': 0.14, 'dia': [0.75, 0, 0.75, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
+         'PR2': {'FVC': 0.04, 'dia': [0.5, 0, 0.5, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},  # 0.22
+        {'MATRIX': {'size': [2.0, 2.0, 2.0]},
+         'PR1': {'FVC': 0.1, 'dia': [0.7, 0, 0.7, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
+         'PR2': {'FVC': 0.1, 'dia': [0.6, 0, 0.6, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},  # 0.22
+        {'MATRIX': {'size': [2.0, 2.0, 2.0]},
+         'PR1': {'FVC': 0.07, 'dia': [0.48, 0, 0.48, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
+         'PR2': {'FVC': 0.08, 'dia': [0.5, 0, 0.5, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},  # 0.22
+        {'MATRIX': {'size': [2.0, 2.0, 2.0]},
+         'PR1': {'FVC': 0.1, 'dia': [0.65, 0, 0.65, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
+         'PR2': {'FVC': 0.1, 'dia': [0.55, 0, 0.55, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},  # 0.22
+
+        {'MATRIX': {'size': [3.0, 2.0, 2.0]},
+         'SFR1': {'FVC': 0.06, 'dia': [0.35, 0, 0.4, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [2, 0]}},  # 0.20
+        {'MATRIX': {'size': [3.0, 2.0, 2.0]},
+         'SFR1': {'FVC': 0.1, 'dia': [0.45, 0, 0.5, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [2, 0]}},  # 0.20
+        {'MATRIX': {'size': [3.0, 2.0, 2.0]},
+         'SFR1': {'FVC': 0.14, 'dia': [0.5, 0, 0.52, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [2, 0]}},  # 0.20
+        {'MATRIX': {'size': [3.0, 2.0, 2.0]},
+         'SFR1': {'FVC': 0.18, 'dia': [0.52, 0, 0.65, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [2, 0]}},  # 0.20
+        {'MATRIX': {'size': [3.0, 2.0, 2.0]},
+         'SFR1': {'FVC': 0.22, 'dia': [0.55, 0, 0.62, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [2, 0]}},  # 0.20
+
+        {'MATRIX': {'size': [3.0, 2.0, 2.0]},
+         'SFR1': {'FVC': 0.06, 'dia': [0.4, 0, 0.55, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [2, 0]},
+         'SFR2': {'FVC': 0.06, 'dia': [0.45, 0, 0.45, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [2, 0]}},  # 0.20
+        {'MATRIX': {'size': [3.0, 2.0, 2.0]},
+         'SFR1': {'FVC': 0.1, 'dia': [0.55, 0, 0.6, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [2, 0]},
+         'SFR2': {'FVC': 0.04, 'dia': [0.4, 0, 0.48, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [1.5, 0]}},  # 0.20
+        {'MATRIX': {'size': [3.0, 2.0, 2.0]},
+         'SFR1': {'FVC': 0.14, 'dia': [0.65, 0, 0.65, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [2.2, 0]},
+         'SFR2': {'FVC': 0.05, 'dia': [0.4, 0, 0.52, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [1.8, 0]}},  # 0.20
+        {'MATRIX': {'size': [3.0, 2.0, 2.0]},
+         'SFR1': {'FVC': 0.18, 'dia': [0.55, 0, 0.55, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [2, 0]},
+         'SFR2': {'FVC': 0.05, 'dia': [0.38, 0, 0.48, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [2.1, 0]}},  # 0.20
+        {'MATRIX': {'size': [3.0, 2.0, 2.0]},
+         'SFR1': {'FVC': 0.12, 'dia': [0.5, 0, 0.55, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [1.6, 0]},
+         'SFR2': {'FVC': 0.1, 'dia': [0.55, 0, 0.6, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [2.25, 0]}},  # 0.20
+
+
 
         # Training 24 -----------------------------------------------------------------------
         # {'MATRIX': {'size': [0.2, 3.0, 3.0]},
@@ -243,33 +331,33 @@ if training_data_generation:
         # ------------------------------------------------------------------------------------------------------
         # ------------------------------------------------------------------------------------------------------
         # Training data  folder 5001 9x10x10=900
-        {'MATRIX': {'size': [0.2, 3.0, 3.0]},
-         'UD1': {'FVC': 0.25, 'dia': [0.3, 0, 0.3, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
-        {'MATRIX': {'size': [0.2, 3.0, 3.0]},
-         'UD1': {'FVC': 0.1, 'dia': [0.2, 0, 0.2, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
-         'UD2': {'FVC': 0.1, 'dia': [0.15, 0, 0.15, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
-        {'MATRIX': {'size': [0.2, 4.0, 4.0]},
-         'UD1': {'FVC': 0.08, 'dia': [0.35, 0, 0.35, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
-         'UD2': {'FVC': 0.05, 'dia': [0.25, 0, 0.25, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
-         'UD3': {'FVC': 0.09, 'dia': [0.2, 0, 0.2, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
-        {'MATRIX': {'size': [3.0, 2.0, 2.0]},
-         'SFR1': {'FVC': 0.26, 'dia': [0.55, 0, 0.55, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [2, 0]}},  # 0.20
-        {'MATRIX': {'size': [4.5, 3.0, 3.0]},
-         'SFR1': {'FVC': 0.12, 'dia': [0.5, 0, 0.5, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [2.5, 0]},
-         'SFR2': {'FVC': 0.1, 'dia': [0.55, 0, 0.55, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3.5, 0]}},
-        {'MATRIX': {'size': [4.0, 3.0, 3.0]},
-         'SFR1': {'FVC': 0.05, 'dia': [0.55, 0, 0.55, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
-         'SFR2': {'FVC': 0.06, 'dia': [0.6, 0, 0.6, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [2, 0]},
-         'SFR3': {'FVC': 0.09, 'dia': [0.45, 0, 0.45, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [2.5, 0]}},
-        {'MATRIX': {'size': [2.0, 2.0, 2.0]},
-         'PR1': {'FVC': 0.17, 'dia': [0.65, 0, 0.65, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},  # 0.22
-        {'MATRIX': {'size': [2.0, 2.0, 2.0]},
-         'PR1': {'FVC': 0.08, 'dia': [0.65, 0, 0.65, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
-         'PR2': {'FVC': 0.1, 'dia': [0.6, 0, 0.6, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
-        {'MATRIX': {'size': [2.0, 2.0, 2.0]},
-         'PR1': {'FVC': 0.05, 'dia': [0.45, 0, 0.45, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
-         'PR2': {'FVC': 0.08, 'dia': [0.42, 0, 0.42, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
-         'PR3': {'FVC': 0.07, 'dia': [0.48, 0, 0.48, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
+        # {'MATRIX': {'size': [0.2, 3.0, 3.0]},
+        #  'UD1': {'FVC': 0.25, 'dia': [0.3, 0, 0.3, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
+        # {'MATRIX': {'size': [0.2, 3.0, 3.0]},
+        #  'UD1': {'FVC': 0.1, 'dia': [0.2, 0, 0.2, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
+        #  'UD2': {'FVC': 0.1, 'dia': [0.15, 0, 0.15, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
+        # {'MATRIX': {'size': [0.2, 4.0, 4.0]},
+        #  'UD1': {'FVC': 0.08, 'dia': [0.35, 0, 0.35, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
+        #  'UD2': {'FVC': 0.05, 'dia': [0.25, 0, 0.25, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
+        #  'UD3': {'FVC': 0.09, 'dia': [0.2, 0, 0.2, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
+        # {'MATRIX': {'size': [3.0, 2.0, 2.0]},
+        #  'SFR1': {'FVC': 0.26, 'dia': [0.55, 0, 0.55, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [2, 0]}},  # 0.20
+        # {'MATRIX': {'size': [4.5, 3.0, 3.0]},
+        #  'SFR1': {'FVC': 0.12, 'dia': [0.5, 0, 0.5, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [2.5, 0]},
+        #  'SFR2': {'FVC': 0.1, 'dia': [0.55, 0, 0.55, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3.5, 0]}},
+        # {'MATRIX': {'size': [4.0, 3.0, 3.0]},
+        #  'SFR1': {'FVC': 0.05, 'dia': [0.55, 0, 0.55, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
+        #  'SFR2': {'FVC': 0.06, 'dia': [0.6, 0, 0.6, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [2, 0]},
+        #  'SFR3': {'FVC': 0.09, 'dia': [0.45, 0, 0.45, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [2.5, 0]}},
+        # {'MATRIX': {'size': [2.0, 2.0, 2.0]},
+        #  'PR1': {'FVC': 0.17, 'dia': [0.65, 0, 0.65, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},  # 0.22
+        # {'MATRIX': {'size': [2.0, 2.0, 2.0]},
+        #  'PR1': {'FVC': 0.08, 'dia': [0.65, 0, 0.65, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
+        #  'PR2': {'FVC': 0.1, 'dia': [0.6, 0, 0.6, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
+        # {'MATRIX': {'size': [2.0, 2.0, 2.0]},
+        #  'PR1': {'FVC': 0.05, 'dia': [0.45, 0, 0.45, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
+        #  'PR2': {'FVC': 0.08, 'dia': [0.42, 0, 0.42, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
+        #  'PR3': {'FVC': 0.07, 'dia': [0.48, 0, 0.48, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
         # ------------------------------------------------------------------------------------------------------
         # ------------------------------------------------------------------------------------------------------
         # ------------------------------------------------------------------------------------------------------
@@ -426,7 +514,7 @@ if imn_training:
     if torch.cuda.is_available():
         print("Using GPU:", torch.cuda.get_device_name(0))
 
-    total_samples = 25  # = materials_per_mesh * mesh_per_config * len(rve_info_training_data) HAS TO BE EQUAL OR LESS THAN THE SAMPLES IN THE DATA FOLDER
+    total_samples = 250  # = materials_per_mesh * mesh_per_config * len(rve_info_training_data) HAS TO BE EQUAL OR LESS THAN THE SAMPLES IN THE DATA FOLDER
     Train(N_layers, total_samples, num_epochs, lr, cost_live_plot, imn_trained_data_folder, training_dataset_folder, optimizing_variables, weight_decay, nodes_per_mech_per_phase,
           use_GPU, training_mode)
 # -------------------------------------
@@ -437,6 +525,38 @@ if imn_training:
 # -------------------------------------
 if imn_validation:
 
+    if training_mode not in ("GNN_IMN", "IMN", "GNN_DMN", "DMN"):
+        raise ValueError("Nonlinear validation requires an IMN or DMN checkpoint")
+
+    def validate_rve(rve, stage, r, g_id):
+        phases = list(rve)
+        if len(phases) > len(mat):
+            raise ValueError("Define a validation material for each RVE phase")
+        materials = {f"{phase} {i} ": value for i, (phase, value) in
+                     enumerate(zip(phases, mat), 1)}
+        folder = imn_validation_folder / f"Val_stage_{stage}_rve_{r}_mesh_{g_id}"
+        if val_solve:
+            if training_mode.startswith("GNN_"):
+                create_validation_graphs(mesh_folder, stage, r, g_id, training_mode)
+            create_FEAP_validation_files(rve, strain, mesh_folder, folder,
+                                         imn_validation_folder, steps, test_mesh_size,
+                                         materials, stage, r, g_id, training_mode)
+            if training_mode == "GNN_IMN":
+                generate_imn_params_for_new_graph_validation(
+                    mesh_folder, phases, imn_trained_data_folder, folder,
+                    stage, r, g_id, training_dataset_folder, 0, 1)
+            elif training_mode == "GNN_DMN":
+                generate_dmn_params_for_new_graph_validation(
+                    mesh_folder, phases, imn_trained_data_folder, folder,
+                    stage, r, g_id, training_dataset_folder, 0, 1)
+            elif training_mode == "IMN":
+                generate_imn_params(imn_trained_data_folder, folder, 1)
+            else:
+                generate_dmn_params(imn_trained_data_folder, folder, 1, phases=phases)
+        validation(folder, val_solve, val_plot, stage, r, g_id, validation_load_cases,
+                   network_dir=folder, training_mode=training_mode,
+                   plastic_law=validation_plastic_law)
+
     steps = 50
     create_new_mesh = True  # Or use a mesh from the training_data_gen_folder/training_data_id/Meshes
     test_mesh_size = [2,2,2]
@@ -446,7 +566,7 @@ if imn_validation:
     --- MATERIAL SPECIFICATION ---
 
     Elastic :-                      [1, E, nu]
-    Elasto-plastic :-               [2, E, Y0, Yinf, Beta, H_lin]
+    Elasto-plastic :-               [2, E, nu, Y0, Yinf, Beta, H_lin]
     Orthotropic :-                  [3, E1, E2, E3, nu12, nu23, nu31, G12, G23, G31] (Not implemented)
     Elastic (Finite strain) :-      [4, E, nu]    
 
@@ -454,7 +574,7 @@ if imn_validation:
     '''
     mat1 = [2, 1500, 0.35, 1, 5, 20, 8]
 
-    mat2 = [2, 7500, 0.2, 10000, 20000, 20, 8]
+    mat2 = [2, 7500, 0.22, 100, 500, 20, 8]
     mat3 = [1, 7500, 0.2, 0.2, 0.2, 0, 0]
     mat4 = [1, 7500, 0.2, 0.2, 0.2, 0, 0]
     mat = [mat1, mat2, mat3, mat4]
@@ -472,8 +592,7 @@ if imn_validation:
 
         rve_info_validation_data = [
             {'MATRIX': {'size': [0.2, 3.0, 3.0]},
-             'UD1': {'FVC': 0.12, 'dia': [0.3, 0, 0.3, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]},
-             },
+             'UD1': {'FVC': 0.16, 'dia': [0.38, 0, 0.38, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},
 
             # {'MATRIX': {'size': [3.0, 2.0, 2.0]},
             #  'SFR1': {'FVC': 0.25, 'dia': [0.45, 0, 0.45, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [1.2, 0]}}, # 0.2004
@@ -512,90 +631,28 @@ if imn_validation:
             # 'PR1': {'FVC': 0.08, 'dia': [0.8, 0, 0.8, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3.3, 0]}},
         ]
 
-        os.system(f'copy Extracting_graph_from_mesh.py ' + str(mesh_folder))
-        shutil.copy("Extracting_graph_from_mesh_DMN.py", mesh_folder)
-        os.system(f'copy temp_abaqus.py ' + str(mesh_folder))
-        for r in range(len(rve_info_validation_data)):
+        for r, rve in enumerate(rve_info_validation_data):
             for g_id in range(mesh_per_config):
-                IMN_material = {}
-                phases = list(rve_info_validation_data[r].keys())
-                i = 0
-                for phase in phases:
-                    IMN_material[phase + f' {i + 1} '] = mat[i]
-                    i += 1
-                #
-
-                for attempts in range(200):
-                    if attempts == 199:
-                        raise (RuntimeError)
-                    try:
-                        create_mesh(rve_info_validation_data[r], mesh_size, fiber_collision_tolerance, mesh_folder, show_mesh, stage, r, g_id)
-                        print(f'RVE {r}... Mesh {g_id} created ')
-                        break
-                    except:
-                        pass
-                if 'GNN' in training_mode:
-                    create_mesh_graph(mesh_folder, stage, r, g_id, training_mode)
-                    print(f' Creating mesh graph for RVE: {r} and mesh: {g_id}')
-
-                new_folder = imn_validation_folder / f'Val_stage_{stage}_rve_{r}_mesh_{g_id}'
-                create_FEAP_validation_files(rve_info_validation_data[r], strain, mesh_folder, new_folder, imn_validation_folder, steps, test_mesh_size, IMN_material, stage, r,
-                                             g_id, training_mode)
-
-                if training_mode == 'GNN_IMN':
-                    generate_imn_params_for_new_graph_validation(mesh_folder, phases, imn_trained_data_folder, imn_validation_folder, stage, r, g_id, 0, 0, 1)
-                elif training_mode == 'IMN':
-                    generate_imn_params(imn_trained_data_folder, imn_validation_folder)
-                elif training_mode == 'DMN':
-                    generate_dmn_params(imn_trained_data_folder, imn_validation_folder)
-                elif training_mode == 'GNN_DMN':
-                    generate_dmn_params_for_new_graph_validation(mesh_folder, phases, imn_trained_data_folder, imn_validation_folder, stage, r, g_id, 0, 0, 1)
-
-                validation(new_folder, val_solve, val_plot, stage, r, g_id, [2,5], )
-
+                if val_solve:
+                    for attempt in range(200):
+                        try:
+                            if not gmsh.isInitialized():
+                                gmsh.initialize()
+                            create_mesh(rve, mesh_size, fiber_collision_tolerance,
+                                        mesh_folder, show_mesh, stage, r, g_id)
+                            break
+                        except Exception:
+                            if attempt == 199:
+                                raise
+                validate_rve(rve, stage, r, g_id)
 
     else:
-        os.system(f'copy temp_abaqus.py ' + str(mesh_folder))
         rve_info_validation_data = [
             {'MATRIX': {'size': [2.0, 2.0, 2.0]},
              'PR1': {'FVC': 0.17, 'dia': [0.65, 0, 0.65, 0, 0, 0], 'ori': [0, 0, np.pi / 2, 0], 'len': [3, 0]}},  # 0.22
         ]
-        # Has to be same as the one used to create the existing mesh
-
-        r = 0
-        g_id = 0
-        stage = 2
-        new_folder = imn_validation_folder / f'Val_stage_{stage}_rve_{r}_mesh_{g_id}'
-        phases = list(rve_info_validation_data[r].keys())
-        i = 0
-        IMN_material = {}
-        for phase in phases:
-            IMN_material[phase + f' {i + 1} '] = mat[i]
-            i += 1
-
-        create_mesh_graph(mesh_folder, stage, r, g_id, training_mode)  # If not only created
-        create_FEAP_validation_files(rve_info_validation_data[r], strain, mesh_folder,
-                                     new_folder, imn_validation_folder, steps, test_mesh_size,
-                                     IMN_material, stage, r, g_id, training_mode)
-
-        # if training_mode == 'GNN_IMN':
-        #     generate_imn_params_for_new_graph_validation(mesh_folder, phases, imn_trained_data_folder, imn_validation_folder, stage, r, g_id, 0, 0, 1)
-        # elif training_mode == 'IMN':
-        #     generate_imn_params(imn_trained_data_folder, imn_validation_folder)
-        if training_mode == 'GNN_IMN':
-            generate_imn_params_for_new_graph_validation(mesh_folder, phases, imn_trained_data_folder, imn_validation_folder, stage, r, g_id, 0, 0, 1)
-
-            # generate_imn_params_for_new_graph_validation(mesh_folder, phases, imn_trained_data_folder, imn_validation_folder, stage, r, g_id, 0, 0, 1, nodes_per_mech_per_phase)
-        elif training_mode == 'IMN':
-            generate_imn_params(imn_trained_data_folder, imn_validation_folder)
-        elif training_mode == 'DMN':
-            generate_dmn_params(imn_trained_data_folder, imn_validation_folder)
-        elif training_mode == 'GNN_DMN':
-            generate_dmn_params_for_new_graph_validation(mesh_folder, phases, imn_trained_data_folder, imn_validation_folder, stage, r, g_id, 0, 0, 1)
-        elif training_mode == 'GNN':
-            generate_gnn_params_for_new_graph_validation(mesh_folder, phases, imn_trained_data_folder, imn_validation_folder, stage, r, g_id, 0, 0, 1)
-
-        validation(new_folder, True, val_plot, stage, r, g_id, [4])
+        # Match the phase order and geometry of the existing mesh.
+        validate_rve(rve_info_validation_data[0], stage=2, r=0, g_id=0)
 
 if imn_validation_2:
 

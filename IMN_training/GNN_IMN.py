@@ -1316,18 +1316,22 @@ def generate_imn_params(imn_trained_data_folder,imn_validation_folder, mode):
 
 
 @torch.inference_mode()
-def generate_dmn_params(imn_trained_data_folder,imn_validation_folder, mode):
+def generate_dmn_params(imn_trained_data_folder, imn_validation_folder, mode, phases=None):
     GNN_FILE_PATH = imn_trained_data_folder / 'dmn_generator.pt'
-    device = "cuda" if torch.cuda.is_available() else "cpu"
     ckpt = torch.load(GNN_FILE_PATH, map_location="cpu")
-    N_layers = ckpt["N_layers"]
-    # phases = ckpt["phases"]
-    phases = ['MATRIX', 'UD1']
-    new_model = DMNCalculator3D(N_layers, phases)
-    new_model.load_state_dict(ckpt["dmn"])
+    saved_phases = ckpt.get("phases")
+    if phases is not None and saved_phases is not None and list(phases) != list(saved_phases):
+        raise ValueError("DMN checkpoint phases differ from the validation mesh")
+    if phases is None:
+        phases = saved_phases if saved_phases is not None else ["MATRIX", "UD1"]
+    new_model = DMNCalculator3D(ckpt["N_layers"], phases)
+    state = ckpt["dmn"]
+    if "leaf_phase_indices" in state and not torch.equal(
+            state["leaf_phase_indices"].cpu(), new_model.leaf_phase_indices.cpu()):
+        raise ValueError("DMN checkpoint leaf phase assignment differs from the validation mesh")
+    new_model.load_state_dict(state)
     new_model.eval()
-    p_hat = new_model.get_flat_params()
-    new_model.output_params_from_p_flat(p_hat, imn_validation_folder)
+    new_model.output_params_from_p_flat(new_model.get_flat_params(), imn_validation_folder)
 
 def get_device(use_gpu=True):
 

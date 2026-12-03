@@ -1,0 +1,18 @@
+Abaqus Warning: Unknown keyword (drop_flags) in environment file.
+Abaqus Warning: Unknown keyword (updated_flags) in environment file.
+Abaqus Warning: Unknown keyword (flag) in environment file.
+Abaqus Warning: Please check spelling of the environment variable names.
+                Unknown keyword "keywordname" can be removed using "del keywordname"
+                at the end of environment file.
+Abaqus JOB umat_network.f90
+Intel(R) Fortran Compiler for applications running on Intel(R) 64, Version 2025.2.0 Build 20250605
+Copyright (C) 1985-2025 Intel Corporation. All rights reserved.
+
+Begin Compiling Abaqus/Standard User Subroutines
+12/1/2026 1:32:10 PM
+End Compiling Abaqus/Standard User Subroutines
+Begin Linking Abaqus/Standard User Subroutines
+Abaqus Error: The Abaqus user subroutine library could not be found.
+This may indicate a problem with the Abaqus installation.
+Please contact your system Administrator for further assistance.
+The Abaqus Make execution procedure exited with errors

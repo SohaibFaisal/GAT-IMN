@@ -1,0 +1,43 @@
+Abaqus Warning: Unknown keyword (drop_flags) in environment file.
+Abaqus Warning: Unknown keyword (updated_flags) in environment file.
+Abaqus Warning: Unknown keyword (flag) in environment file.
+Abaqus Warning: Please check spelling of the environment variable names.
+                Unknown keyword "keywordname" can be removed using "del keywordname"
+                at the end of environment file.
+                    Input file: link_probe.for
+          Input file base name: link_probe
+          Input file extension: for
+  Input file without extension: link_probe
+     Is the file a source file: ON
+        Is the file a C++ file: OFF
+Abaqus JOB link_probe.for
+Found subroutine: umat
+Intel(R) Fortran Compiler for applications running on Intel(R) 64, Version 2025.2.0 Build 20250605
+Copyright (C) 1985-2025 Intel Corporation. All rights reserved.
+
+                      Platform: win86_64
+          Target Analysis Type: STANDARD
+             Source extensions: f for f90 F90 c C c\+\+ cpp
+              Object extension: obj
+           Shared library name: standardU.dll
+  User subroutine archive file: standardU_static.lib
+   Utility shared library file: standardB
+               Threads Library: ABQSMAAbuBasicUtils
+                   DMP Library: ABQMPI_api
+                 MPI Libraries: 
+              MPI Search Paths: 
+             MPI Include Paths: 
+Found subroutine: umat
+Opening source file link_probe.for to look for includes
+Begin Compiling Abaqus/Standard User Subroutines
+12/1/2026 1:36:17 PM
+Compiling link_probe.for
+Current directory: C:\Users\msf\AppData\Local\Temp\7\msf_abaqus_make_jrdjp2lh
+File to compile: C:\Users\msf\AppData\Local\Temp\7\msf_abaqus_make_jrdjp2lh\link_probe.for
+>>> ifx /c /fpp /extend-source /DABQ_WIN86_64 /DABQ_FORTRAN /iface:cref /recursive /Qauto /align:array64byte /Qpc64 /Qprec-div /Qfma- /fp:precise /Qfp-speculation:safe /Qprotect-parens /reentrancy:threaded /QxSSE3 /QaxAVX /include:D:\GAT_IMN\2d_v2\2d_v2\abaqus_validation\abaqus_ifx_test\DNS_11 /include:C:\SIMULIA\EstProducts\2024 -DDPX /I"." link_probe.for
+End Compiling Abaqus/Standard User Subroutines
+Begin Linking Abaqus/Standard User Subroutines
+Abaqus Error: The Abaqus user subroutine library could not be found.
+This may indicate a problem with the Abaqus installation.
+Please contact your system Administrator for further assistance.
+The Abaqus Make execution procedure exited with errors
